@@ -1,6 +1,5 @@
 #include <iostream>
 #include <fstream>
-#include <cstring>
 #include <ctime>
 #include <sstream>
 #include <string>
@@ -43,7 +42,7 @@ bool ler_leitura(istream& in, Leitura& leitura) {
 
     while (getline(in, linha)) {
         stringstream campos(linha); /* stringstream transforma o conteúdo da linha em um fluxo de
-                                      entrada permitindo ler cada dado através do delimitador (',') do getline*/
+        entrada permitindo ler cada dado através do delimitador (',') do getline*/
 
         getline(campos, leitura.nomeTeste, ',');
 
@@ -519,7 +518,7 @@ int main() {
                 cout << "\033[31m===== PROGRAMA ENCERRADO =====\033[0m" << endl << endl << endl;
                 controle = 0;
                 break;
-
+            
             default:
                 cout << "Opcao invalida!" << endl;
             }
