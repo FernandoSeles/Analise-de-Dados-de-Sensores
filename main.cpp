@@ -181,6 +181,72 @@ void exibir_leituras(Leitura* vetor, int n) {
     }
 }
 
+// Detecta leituras com valores fora dos limites definidos.
+void detectar_anomalias(Leitura* vetor, int n) {
+    bool encontrou = false;
+    int quantidade = 0;
+
+    cout << "===== DETECCAO DE ANOMALIAS =====" << endl;
+
+    if (n == 0) {
+        cout << "Nenhuma leitura cadastrada!" << endl;
+        return;
+    }
+
+    for (int i = 0; i < n; i++) {
+        bool anomalia = false;
+
+        // Verifica se a temperatura esta fora do intervalo de -10 a 50 graus.
+        if (vetor[i].temp < -10 || vetor[i].temp > 50) {
+            if (!anomalia) {
+                cout << endl << "Leitura suspeita encontrada:" << endl;
+                cout << "Nome do teste: " << vetor[i].nomeTeste << endl;
+                cout << "Data: " << formatar_data(vetor[i].dataHora) << endl;
+            }
+
+            cout << "Temperatura anormal: "
+                 << vetor[i].temp << " graus Celsius" << endl;
+            anomalia = true;
+        }
+
+        // Verifica se a umidade esta fora do intervalo de 0 a 100%.
+        if (vetor[i].umid < 0 || vetor[i].umid > 100) {
+            if (!anomalia) {
+                cout << endl << "Leitura suspeita encontrada:" << endl;
+                cout << "Nome do teste: " << vetor[i].nomeTeste << endl;
+                cout << "Data: " << formatar_data(vetor[i].dataHora) << endl;
+            }
+
+            cout << "Umidade anormal: " << vetor[i].umid << " %" << endl;
+            anomalia = true;
+        }
+
+        // Verifica se a pressao esta fora do intervalo de 0.8 a 1.2 atm.
+        if (vetor[i].pressao < 0.8 || vetor[i].pressao > 1.2) {
+            if (!anomalia) {
+                cout << endl << "Leitura suspeita encontrada:" << endl;
+                cout << "Nome do teste: " << vetor[i].nomeTeste << endl;
+                cout << "Data: " << formatar_data(vetor[i].dataHora) << endl;
+            }
+
+            cout << "Pressao anormal: " << vetor[i].pressao << " atm" << endl;
+            anomalia = true;
+        }
+
+        if (anomalia) {
+            encontrou = true;
+            quantidade++;
+        }
+    }
+
+    if (!encontrou) {
+        cout << "Nenhuma anomalia encontrada!" << endl;
+    } else {
+        cout << endl << "Total de leituras suspeitas: "
+             << quantidade << endl;
+    }
+}
+
 // Recursão
 float soma_recursiva(float* v, int n) {
     if (n == 0) return 0;
@@ -444,6 +510,11 @@ int main() {
             // As chaves permitem que variáveis sejam declaradas dentro do case
 
             case 5:
+                detectar_anomalias(vetor, n);
+                cout << endl;
+                break;
+
+            case 6:
                 cout << "\033[31m===== PROGRAMA ENCERRADO =====\033[0m" << endl << endl << endl;
                 controle = 0;
                 break;
