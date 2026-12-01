@@ -435,7 +435,8 @@ int main() {
             cout << "2. Exibir Medias" << endl;
             cout << "3. Exibir Leituras" << endl;
             cout << "4. Encontrar leitura atraves de data" << endl;
-            cout << "5. Sair" << endl;
+            cout << "5. Detectar anomalias" << endl;
+            cout << "6. Sair" << endl;
             cout << "Digite sua opcao: ";
             cin >> opcao;
             cout << endl;
