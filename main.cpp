@@ -1,4 +1,4 @@
-#include <iostream>	
+#include <iostream>
 #include <fstream>
 #include <cstring>
 #include <ctime>
@@ -14,8 +14,8 @@ struct Leitura {
 };
 
 bool ler_dataHora(istream& in, tm& dataHora) {
-    /* istream é uma classe que representa um fluxo de entrada que admite diferentes fontes.
-       Tanto de teclado, quanto de arquivos */
+/* istream é uma classe que representa um fluxo de entrada que admite diferentes fontes.
+Tanto de teclado, quanto de arquivos */
 
     int mes;
     dataHora = tm{}; // Essa linha inicializa todos os campos numéricos da struct tm com zero.
@@ -87,16 +87,69 @@ bool ler_leitura(istream& in, Leitura& leitura) {
     return false;
 }
 
-void inserir_leituras(Leitura& leitura) {
-    ifstream verificacao("../dados.csv");
-    bool cabecalho = !verificacao.is_open() || verificacao.peek() == EOF;
-    /* peek() olha a posição posterior a que o cursor se encontra no momento atual. EOF (end of file) significa
-       o fim do arquivo. Esse conjunto verifica se o arquivo está vazio. */
-    verificacao.close();
+// Compara duas datas: retorna -1 se a primeira for anterior, 1 se for posterior e 0 se forem iguais.
+int comparar_datas(tm a, tm b) {
+    if (a.tm_year != b.tm_year) return (a.tm_year < b.tm_year) ? -1 : 1;
+    if (a.tm_mon != b.tm_mon) return (a.tm_mon < b.tm_mon) ? -1 : 1;
+    if (a.tm_mday != b.tm_mday) return (a.tm_mday < b.tm_mday) ? -1 : 1;
+    if (a.tm_hour != b.tm_hour) return (a.tm_hour < b.tm_hour) ? -1 : 1;
+    return 0;
+}
 
-    ofstream saida("../dados.csv", ios::app);
-    // ../ faz o programa procurar dados.csv na pasta principal e não em output, ou seja, volta uma pasta
-    // ios::app acrescenta as leituras no final sem apagar as leituras anteriores
+// Redimensionamento do vetor dinâmico de structs Leitura.
+void redimensionar(Leitura*& v, int tamanhoAtual, int novoTamanho) {
+    Leitura* novoVetor = new Leitura[novoTamanho];
+
+    for (int i = 0; i < tamanhoAtual; i++) {
+        novoVetor[i] = v[i];
+    }
+
+    delete[] v;
+    v = novoVetor;
+}
+
+// Ordena o vetor de structs pela data e hora, da mais antiga para a mais recente.
+void ordenar_vetor_por_data(Leitura* vetor, int n) {
+    for (int i = 1; i < n; i++) {
+        Leitura atual = vetor[i];
+        int j = i - 1;
+
+        while (j >= 0 && comparar_datas(vetor[j].dataHora, atual.dataHora) > 0) {
+            vetor[j + 1] = vetor[j];
+            j--;
+        }
+
+        vetor[j + 1] = atual;
+    }
+}
+
+// Carrega todas as leituras do CSV para o vetor dinâmico.
+void carregar_leituras(Leitura*& vetor, int& n, int& capacidade) {
+    n = 0;
+    capacidade = 2;
+    vetor = new Leitura[capacidade];
+
+    ifstream entrada("../dados.csv");
+    if (!entrada.is_open()) return;
+
+    Leitura leitura;
+    while (ler_leitura(entrada, leitura)) {
+        if (n == capacidade) {
+            capacidade *= 2;
+            redimensionar(vetor, n, capacidade);
+        }
+
+        vetor[n] = leitura;
+        n++;
+    }
+
+    entrada.close();
+    ordenar_vetor_por_data(vetor, n);
+}
+
+// Salva no CSV todas as leituras do vetor, que já deve estar ordenado por data.
+void inserir_leituras(Leitura* vetor, int n) {
+    ofstream saida("../dados.csv");
 
     if (!saida.is_open()) {
         cout << "Erro ao abrir dados.csv!" << endl;
@@ -104,33 +157,28 @@ void inserir_leituras(Leitura& leitura) {
     }
 
     // Criação de cabeçalho
-    if (cabecalho) {
-        saida << "Nome,Data,Hora,Temperatura,Umidade,Pressao" << endl;
-    }
+    saida << "Nome,Data,Hora,Temperatura,Umidade,Pressao" << endl;
 
-    saida << leitura.nomeTeste << ",";
-    saida << leitura.dataHora.tm_mday << "/" << leitura.dataHora.tm_mon + 1 << "/" << leitura.dataHora.tm_year + 1900 << ",";
-    saida << leitura.dataHora.tm_hour << ",";
-    saida << leitura.temp << ",";
-    saida << leitura.umid << ",";
-    saida << leitura.pressao << endl;
+    for (int i = 0; i < n; i++) {
+        saida << vetor[i].nomeTeste << ",";
+        saida << vetor[i].dataHora.tm_mday << "/" << vetor[i].dataHora.tm_mon + 1 << "/" << vetor[i].dataHora.tm_year + 1900 << ",";
+        saida << vetor[i].dataHora.tm_hour << ",";
+        saida << vetor[i].temp << ",";
+        saida << vetor[i].umid << ",";
+        saida << vetor[i].pressao << endl;
+    }
 
     saida.close();
 }
 
-void exibir_leituras(Leitura& leitura) {
-    ifstream entrada("../dados.csv");
-
-    while (ler_leitura(entrada, leitura)) {
-        cout << "Nome do teste: " << leitura.nomeTeste << endl;
-        cout << "Data: " << formatar_data(leitura.dataHora) << endl;
-        cout << "Temperatura: " << leitura.temp << " graus Celsius" << endl;
-        cout << "Umidade: " << leitura.umid << " %" << endl;
-        cout << "Pressao: " << leitura.pressao << " atm" << endl << endl;
+void exibir_leituras(Leitura* vetor, int n) {
+    for (int i = 0; i < n; i++) {
+        cout << "Nome do teste: " << vetor[i].nomeTeste << endl;
+        cout << "Data: " << formatar_data(vetor[i].dataHora) << endl;
+        cout << "Temperatura: " << vetor[i].temp << " graus Celsius" << endl;
+        cout << "Umidade: " << vetor[i].umid << " %" << endl;
+        cout << "Pressao: " << vetor[i].pressao << " atm" << endl << endl;
     }
-
-    cout << "\033[2A";
-    entrada.close();
 }
 
 // Recursão
@@ -279,156 +327,34 @@ void calcular_medias() {
     delete[] pressoes;
 }
 
-// Métodos de ordenação
-
-// Insertion Sort
-void insertion_sort(float* v, int n) {
-    for (int i = 1; i < n; i++) {
-        float x = v[i];
-        int j = i - 1;
-        while (j >= 0 && v[j] > x) {
-            v[j+1] = v[j];
-            j--;
-        }
-        v[j+1] = x;
-    }
-}
-
-// Selection Sort
-void selection_sort(float* v, int n) {
-    for (int i = 0; i < n - 1; i++) {
-        int menor = i;
-
-        for (int j = i + 1; j < n; j++) {
-            if (v[j] < v[menor]) {
-                menor = j;
-            }
-        }
-
-        if (menor != i) {
-            float aux = v[i];
-            v[i] = v[menor];
-            v[menor] = aux;
-        }
-    }
-}
-
-// Quick Sort: função auxiliar que particiona o vetor.
-int particionar(float* v, int ini, int fim) {
-    float pivo = v[fim];
-    int i = ini - 1;
-
-    for (int j = ini; j < fim; j++) {
-        if (v[j] <= pivo) {
-            i++;
-            float aux = v[i];
-            v[i] = v[j];
-            v[j] = aux;
-        }
-    }
-
-    float aux = v[i+1];
-    v[i+1] = v[fim];
-    v[fim] = aux;
-
-    return i + 1;
-}
-
-// Quick Sort
-void quick_sort(float* v, int ini, int fim) {
-    if (ini < fim) {
-        int posicaoPivo = particionar(v, ini, fim);
-        quick_sort(v, ini, posicaoPivo - 1);
-        quick_sort(v, posicaoPivo + 1, fim);
-    }
-}
-
-// Shell Sort
-void shell_sort(float* v, int n) {
-    for (int intervalo = n / 2; intervalo > 0; intervalo /= 2) {
-        for (int i = intervalo; i < n; i++) {
-            float valor = v[i];
-            int j = i;
-
-            while (j >= intervalo && v[j - intervalo] > valor) {
-                v[j] = v[j - intervalo];
-                j -= intervalo;
-            }
-
-            v[j] = valor;
-        }
-    }
-}
-
-// Merge Sort: intercala duas partes ordenadas do vetor.
-void intercalar(float* v, int ini, int meio, int fim) {
-    int tamanho = fim - ini + 1;
-    float* auxiliar = new float[tamanho];
-
-    int i = ini;
-    int j = meio + 1;
-    int k = 0;
-
-    while (i <= meio && j <= fim) {
-        if (v[i] <= v[j]) {
-            auxiliar[k] = v[i];
-            i++;
-        } else {
-            auxiliar[k] = v[j];
-            j++;
-        }
-        k++;
-    }
-
-    while (i <= meio) {
-        auxiliar[k] = v[i];
-        i++;
-        k++;
-    }
-
-    while (j <= fim) {
-        auxiliar[k] = v[j];
-        j++;
-        k++;
-    }
-
-    for (int pos = 0; pos < tamanho; pos++) {
-        v[ini + pos] = auxiliar[pos];
-    }
-
-    delete[] auxiliar;
-}
-
-// Merge Sort
-void merge_sort(float* v, int ini, int fim) {
-    if (ini < fim) {
-        int meio = ini + (fim - ini) / 2;
-        merge_sort(v, ini, meio);
-        merge_sort(v, meio + 1, fim);
-        intercalar(v, ini, meio, fim);
-    }
-}
-
 // Busca binária
 // Busca binária recursiva (função auxiliar): recebe os limites do intervalo.
-int busca_binaria_rec(float* v, int ini, int fim, float alvo) {
+int busca_binaria_rec(Leitura* vetor, int ini, int fim, tm alvo) {
     if (ini > fim) return -1;
 
     int meio = ini + (fim - ini) / 2;
+    int comparacao = comparar_datas(vetor[meio].dataHora, alvo);
 
-    if (v[meio] == alvo) return meio;
-    if (v[meio] < alvo)
-        return busca_binaria_rec(v, meio + 1, fim, alvo);
-    return busca_binaria_rec(v, ini, meio - 1, alvo);
+    if (comparacao == 0) return meio;
+    if (comparacao < 0)
+        return busca_binaria_rec(vetor, meio + 1, fim, alvo);
+    return busca_binaria_rec(vetor, ini, meio - 1, alvo);
 }
 
-int busca_binaria(float* v, int n, float alvo) {
-    return busca_binaria_rec(v, 0, n - 1, alvo);
+int busca_binaria(Leitura* vetor, int n, tm alvo) {
+    return busca_binaria_rec(vetor, 0, n - 1, alvo);
 }
+
 
 int main() {
     int opcao, controle = 1;
     Leitura leitura;
+
+    // O vetor mantém todas as leituras na memória durante a execução do programa.
+    Leitura* vetor;
+    int n, capacidade;
+    carregar_leituras(vetor, n, capacidade);
+    if (n > 0) inserir_leituras(vetor, n); // Mantém o CSV na mesma ordem cronológica do vetor.
 
     while (controle) {
         cout << endl << endl << "\033[36m===== SEJA BEM VINDO =====\033[0m" << endl << endl;
@@ -442,7 +368,7 @@ int main() {
             cout << "1. Inserir Leitura" << endl;
             cout << "2. Exibir Medias" << endl;
             cout << "3. Exibir Leituras" << endl;
-            cout << "4. Encontrar temperatura por busca binaria em vetor ordenado" << endl;
+            cout << "4. Encontrar leitura atraves de data" << endl;
             cout << "5. Sair" << endl;
             cout << "Digite sua opcao: ";
             cin >> opcao;
@@ -455,7 +381,10 @@ int main() {
                 cin.ignore();
                 getline(cin, leitura.nomeTeste);
                 cout << endl << "2. Data e hora (dia mes ano hora): ";
-                ler_dataHora(cin, leitura.dataHora);
+                if (!ler_dataHora(cin, leitura.dataHora)) {
+                    cout << "Data invalida!" << endl;
+                    break;
+                }
                 cout << endl << "4. Temperatura (graus Celsius): ";
                 cin >> leitura.temp;
                 cout << endl << "5. Umidade relativa do ar (porcentagem): ";
@@ -463,7 +392,17 @@ int main() {
                 cout << endl << "6. Pressao (atm): ";
                 cin >> leitura.pressao;
 
-                inserir_leituras(leitura);
+                // Acrescenta a leitura ao vetor, redimensionando se necessário.
+                if (n == capacidade) {
+                    capacidade *= 2;
+                    redimensionar(vetor, n, capacidade);
+                }
+                vetor[n] = leitura;
+                n++;
+
+                // A ordenação acontece antes de atualizar o arquivo CSV.
+                ordenar_vetor_por_data(vetor, n);
+                inserir_leituras(vetor, n);
                 cout << endl;
                 break;
 
@@ -474,71 +413,32 @@ int main() {
 
             case 3:
                 cout << "===== LEITURAS =====" << endl;
-                exibir_leituras(leitura);
+                exibir_leituras(vetor, n);
                 cout << endl;
                 break;
 
             case 4: {
-                int n;
-                int metodo;
+                tm dataBusca{};
+                cout << "Digite a data e hora que deseja encontrar (dia mes ano hora): ";
 
-                float* vetor = carregar_temperaturas(n);
-
-                if (n == 0) {
-                    cout << "Nenhuma leitura encontrada!" << endl;
-                    delete[] vetor;
+                if (!ler_dataHora(cin, dataBusca)) {
+                    cout << "Data invalida!" << endl;
                     break;
                 }
 
-                cout << "===== METODO DE ORDENACAO =====" << endl;
-                cout << "1. Insertion Sort" << endl;
-                cout << "2. Selection Sort" << endl;
-                cout << "3. Quick Sort" << endl;
-                cout << "4. Shell Sort" << endl;
-                cout << "5. Merge Sort" << endl;
-                cout << "Escolha o metodo que deseja utilizar: ";
-                cin >> metodo;
-
-                switch (metodo) {
-                	case 1:
-                  		insertion_sort(vetor, n);
-                		break;
-                	case 2:
-                  		selection_sort(vetor, n);
-                  		break;
-               		case 3:
-                    	quick_sort(vetor, 0, n - 1);
-                    	break;
-                	case 4:
-                    	shell_sort(vetor, n);
-                		break;
-            		case 5:
-                    	merge_sort(vetor, 0, n - 1);
-                    	break;
-                	default:
-                    	cout << "Metodo de ordenacao invalido!" << endl;
-                    	delete[] vetor;
-                    	break;
-                }
-
-                if (metodo < 1 || metodo > 5) {
-                    break;
-                }
-
-                cout << "Digite a temperatura que deseja encontrar nos testes realizados: ";
-                cin >> leitura.temp;
-
-                int posicao = busca_binaria(vetor, n, leitura.temp);
+                int posicao = busca_binaria(vetor, n, dataBusca);
                 cout << endl << "===== RESULTADO =====" << endl;
 
                 if (posicao != -1) {
-                    cout << "A temperatura de " << leitura.temp;
-                    cout << " graus Celsius foi encontrada na posicao " << posicao << " do vetor ordenado." << endl;
+                    cout << "Leitura encontrada:" << endl;
+                    cout << "Nome do teste: " << vetor[posicao].nomeTeste << endl;
+                    cout << "Data: " << formatar_data(vetor[posicao].dataHora) << endl;
+                    cout << "Temperatura: " << vetor[posicao].temp << " graus Celsius" << endl;
+                    cout << "Umidade: " << vetor[posicao].umid << " %" << endl;
+                    cout << "Pressao: " << vetor[posicao].pressao << " atm" << endl;
                 } else {
-                    cout << "A temperatura de " << leitura.temp << " graus Celsius nao foi encontrada." << endl;
+                    cout << "Nenhuma leitura encontrada nessa data e hora." << endl;
                 }
-
-                delete[] vetor;
                 break;
             }
             // As chaves permitem que variáveis sejam declaradas dentro do case
@@ -556,5 +456,7 @@ int main() {
         }
     }
 
+    // Libera a memória do vetor dinâmico de structs.
+    delete[] vetor;
     return 0;
 }
