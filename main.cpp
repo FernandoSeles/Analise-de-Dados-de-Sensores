@@ -452,11 +452,11 @@ int main() {
                     cout << "Data invalida!" << endl;
                     break;
                 }
-                cout << endl << "4. Temperatura (graus Celsius): ";
+                cout << endl << "3. Temperatura (graus Celsius): ";
                 cin >> leitura.temp;
-                cout << endl << "5. Umidade relativa do ar (porcentagem): ";
+                cout << endl << "4. Umidade relativa do ar (porcentagem): ";
                 cin >> leitura.umid;
-                cout << endl << "6. Pressao (atm): ";
+                cout << endl << "5. Pressao (atm): ";
                 cin >> leitura.pressao;
 
                 // Acrescenta a leitura ao vetor, redimensionando se necessário.
